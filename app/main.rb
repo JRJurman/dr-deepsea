@@ -1,3 +1,4 @@
+DR.dlopen "boot" if GTK.platform?(:web)
 DR.dlopen "ext"
 
 CHIP_WIDTH = 100
@@ -180,6 +181,8 @@ UI_MAP = {
     bag: { up: :board, right: :continue }
   }
 }
+
+CURSOR_COLOR = { r: 84, g: 107, b: 207 }
 
 def getSelectionText args, repeatInstructions=false
   introText = "Welcome to Deep Sea Adventure! "
@@ -504,10 +507,6 @@ module Main
   end
 
   def init args
-    # test eclair
-
-    puts "eclair: #{FFI::Eclair.error_string()}"
-
     # default air level
     args.state.airLevel ||= 25
     args.state.round ||= 1
@@ -694,9 +693,7 @@ module Main
       args.outputs.borders << {
         x: 40, y: 615,
         w: 1190, h: 100,
-        r: 0,
-        g: 255,
-        b: 0
+        **CURSOR_COLOR
       }
     end
 
@@ -705,16 +702,14 @@ module Main
       args.outputs.borders << {
         x: 40, y: 290,
         w: 1190, h: 325,
-        r: 0,
-        g: 255,
-        b: 0
+        **CURSOR_COLOR
       }
     end
 
     # draw bag
     bagBorder = {r: 0, g: 0, b: 0}
     if (args.state.selection == :bag)
-      bagBorder = {r: 0, g: 255, b: 0}
+      bagBorder = CURSOR_COLOR
     end
     args.outputs.labels << {
       x: 50,
@@ -734,7 +729,7 @@ module Main
     if (args.state.turnState == :Start)
       rgb = {r: 0, g: 0, b: 0}
       if (args.state.selection == :start)
-        rgb = {r: 0, g: 255, b: 0}
+        rgb = CURSOR_COLOR
       end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
@@ -749,7 +744,7 @@ module Main
     if (args.state.turnState == :Roll)
       rollRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :roll)
-        rollRGB = {r: 0, g: 255, b: 0}
+        rollRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
@@ -764,7 +759,7 @@ module Main
     if (args.state.turnState == :SearchChip)
       searchRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :continue)
-        searchRGB = {r: 0, g: 255, b: 0}
+        searchRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
@@ -777,7 +772,7 @@ module Main
 
       pickupRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :pickup)
-        pickupRGB = {r: 0, g: 255, b: 0}
+        pickupRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **SECOND_BUTTON_LABEL,
@@ -792,7 +787,7 @@ module Main
     if (args.state.turnState == :SearchBlank)
       searchRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :continue)
-        searchRGB = {r: 0, g: 255, b: 0}
+        searchRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
@@ -805,7 +800,7 @@ module Main
 
       dropRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :drop)
-        dropRGB = {r: 0, g: 255, b: 0}
+        dropRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **SECOND_BUTTON_LABEL,
@@ -820,7 +815,7 @@ module Main
     if (args.state.turnState == :ReduceAir)
       rgb = {r: 0, g: 0, b: 0}
       if (args.state.selection == :confirm)
-        rgb = {r: 0, g: 255, b: 0}
+        rgb = CURSOR_COLOR
       end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
@@ -835,7 +830,7 @@ module Main
     if (args.state.turnState == :Turn)
       continueRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :continue)
-        continueRGB = {r: 0, g: 255, b: 0}
+        continueRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
@@ -848,7 +843,7 @@ module Main
 
       turnRGB = {r: 0, g: 0, b: 0}
       if (args.state.selection == :turn)
-        turnRGB = {r: 0, g: 255, b: 0}
+        turnRGB = CURSOR_COLOR
       end
       args.outputs.labels << {
         **SECOND_BUTTON_LABEL,

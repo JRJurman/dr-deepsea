@@ -1,3 +1,4 @@
+# run from inside mygame folder
 mkdir -p native/macos
 
 clang -dynamiclib -fobjc-arc -fPIC -fvisibility=hidden \
