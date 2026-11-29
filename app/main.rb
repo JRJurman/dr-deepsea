@@ -27,7 +27,7 @@ EMPTY_CHIP_SPRITE = {
   anchor_y: 0.5
 }
 
-CHIP_SPRITES = {
+CHIP_SPRITES_BACK = {
   1 => {
     w: CHIP_WIDTH,
     h: CHIP_WIDTH,
@@ -53,6 +53,37 @@ CHIP_SPRITES = {
     w: CHIP_WIDTH,
     h: CHIP_WIDTH,
     path: "sprites/level4_back.png",
+    anchor_x: 0.5,
+    anchor_y: 0.5
+  }
+}
+
+CHIP_SPRITES_FRONT = {
+  1 => {
+    w: CHIP_WIDTH,
+    h: CHIP_WIDTH,
+    path: "sprites/level1_front.png",
+    anchor_x: 0.5,
+    anchor_y: 0.5
+  },
+  2 => {
+    w: CHIP_WIDTH,
+    h: CHIP_WIDTH,
+    path: "sprites/level2_front.png",
+    anchor_x: 0.5,
+    anchor_y: 0.5
+  },
+  3 => {
+    w: CHIP_WIDTH,
+    h: CHIP_WIDTH,
+    path: "sprites/level3_front.png",
+    anchor_x: 0.5,
+    anchor_y: 0.5
+  },
+  4 => {
+    w: CHIP_WIDTH,
+    h: CHIP_WIDTH,
+    path: "sprites/level4_front.png",
     anchor_x: 0.5,
     anchor_y: 0.5
   }
@@ -211,7 +242,7 @@ def getSelectionText args, repeatInstructions=false
   end
 
   if args.state.turnState == :Confirmation
-    return args.state.confirmationText
+    return args.state.confirmationMessages[0]
   end
 
   if args.state.selection == :bag
@@ -376,14 +407,48 @@ def rollDice
   return [Numeric.rand(1..3), Numeric.rand(1..3)]
 end
 
+def scoreChips args
+  chipScore = 0
+  totalChips = 0
+
+  args.state.player.chips.each do |chip|
+    if chip.type == 'chip'
+      args.state.player.scored_chips << chip
+      chipScore += chip.value
+      totalChips += 1
+    end
+    if chip.type == 'chip-stack'
+      # todo
+    end
+  end
+
+  args.state.player.chips = []
+  args.state.confirmationMessages << "Scored #{chipScore} points from #{totalChips} chips. Press enter to continue."
+end
+
 def onStartGameSelected args
   args.state.turnState = :Roll
   args.state.selection = :roll
 end
 
 def onAdvanceState args
-  args.state.turnState = args.state.nextTurnState
-  args.state.selection = args.state.nextSelection
+  # pop the first confirmation message
+  args.state.confirmationMessages.shift()
+
+  # if we have proc-able messages, run those before continuing
+  while args.state.confirmationMessages[0].is_a?(Proc)
+    args.state.confirmationMessages[0].call()
+    args.state.confirmationMessages.shift()
+  end
+
+  # if we have more messages, go to the next one;
+  # otherwise advance to the next state
+  if args.state.confirmationMessages.length > 0
+    # do nothing
+  else
+    args.state.turnState = args.state.nextTurnState
+    args.state.selection = args.state.nextSelection
+  end
 end
 
 def onReduceAirConfirmed args
@@ -409,7 +474,7 @@ def onTurnAroundSelected args
   args.state.player.facing = 'surfacing'
 
   args.state.turnState = :Confirmation
-  args.state.confirmationText = "Turning back to the sub! Press enter to continue."
+  args.state.confirmationMessages = ["Turning back to the sub! Press enter to continue."]
 
   args.state.nextTurnState = :Roll
   args.state.nextSelection = :roll
@@ -445,10 +510,12 @@ def onRollSelected args
   args.state.player.space = newSpace
 
   args.state.turnState = :Confirmation
-  args.state.confirmationText = "Rolled a #{rolledDice[0]} and #{rolledDice[1]}. Moved #{(spacesMoved).abs} spaces and landed on space #{args.state.player.space}. Press enter to continue."
+  args.state.confirmationMessages = ["Rolled a #{rolledDice[0]} and #{rolledDice[1]}. Moved #{(spacesMoved).abs} spaces and landed on space #{args.state.player.space}. Press enter to continue."]
 
   # if they are back on the sub, end round (otherwise, search)
   if args.state.player.space == 0
+    args.state.confirmationMessages << "Landed back on the sub, scoring points. Press enter to continue."
+    args.state.confirmationMessages << -> () { scoreChips(args) }
     args.state.nextTurnState = :RoundEnd
   else
     # check if we are on a chip or a blank
@@ -477,11 +544,11 @@ def onSearchPickUp args
 
   args.state.turnState = :Confirmation
   if token.type == 'chip'
-    args.state.confirmationText = "Picked up level #{token.level} chip. Press enter to continue."
+    args.state.confirmationMessages = ["Picked up level #{token.level} chip. Press enter to continue."]
   elsif token.type == 'chip-stack'
-    args.state.confirmationText = "Picked up level chip stack. Press enter to continue."
+    args.state.confirmationMessages = ["Picked up level chip stack. Press enter to continue."]
   else
-    args.state.confirmationText = ""
+    args.state.confirmationMessages = []
   end
 
   args.state.nextTurnState = :ReduceAir
@@ -509,45 +576,57 @@ end
 
 def drawCursor args
   # draw the  cursor
-  selectionBorder = UI_MAP[args.state.turnState][args.state.selection].border
+  currentSelection = UI_MAP.dig(args.state.turnState, args.state.selection)
+
+  # if we don't have a selection (e.g. on confirmation phases)
+  # draw nothing
+  if currentSelection == nil
+    return
+  end
+
+  selectionBorder = currentSelection.border
 
   cursorColor = { r: 84, g: 107, b: 207 }
   cursorGap = 3
   cursorWidth = 6
 
   # top edge
-  args.outputs.solids << {
+  args.outputs.sprites << {
     x: selectionBorder.x - (cursorWidth + cursorGap),
     y: selectionBorder.y + selectionBorder.h + cursorGap,
     w: selectionBorder.w + ((cursorWidth + cursorGap)*2),
     h: cursorWidth,
+    path: :solid,
     **cursorColor
   }
 
   # bottom edge
-  args.outputs.solids << {
+  args.outputs.sprites << {
     x: selectionBorder.x - (cursorWidth + cursorGap),
     y: selectionBorder.y - (cursorWidth + cursorGap),
     w: selectionBorder.w + ((cursorWidth + cursorGap)*2),
     h: cursorWidth,
+    path: :solid,
     **cursorColor
   }
 
   # left edge
-  args.outputs.solids << {
+  args.outputs.sprites << {
     x: selectionBorder.x - (cursorWidth + cursorGap),
     y: selectionBorder.y - (cursorWidth + cursorGap),
     w: cursorWidth,
     h: selectionBorder.h + (cursorWidth + cursorGap)*2,
+    path: :solid,
     **cursorColor
   }
 
   # right edge
-  args.outputs.solids << {
+  args.outputs.sprites << {
     x: selectionBorder.x + selectionBorder.w + cursorGap,
     y: selectionBorder.y - (cursorWidth + cursorGap),
     w: cursorWidth,
     h: selectionBorder.h + (cursorWidth + cursorGap)*2,
+    path: :solid,
     **cursorColor
   }
 end
@@ -565,9 +644,6 @@ module Main
   end
 
   def init args
-
-    FFI::Eclair.set_route(:off)
-
     # default air level
     args.state.airLevel ||= 25
     args.state.round ||= 1
@@ -589,7 +665,7 @@ module Main
     end
 
     # put the player on the first space
-    args.state.player ||= { facing: 'diving', chips: [], space: 0 }
+    args.state.player ||= { facing: 'diving', chips: [], scored_chips: [], space: 0 }
   end
 
   def input args
@@ -602,7 +678,7 @@ module Main
       puts "currentSelection #{currentSelection}"
       puts "navKey #{navKey}"
 
-      newSelection = UI_MAP[turnState][currentSelection][navKey]
+      newSelection = UI_MAP.dig(turnState, currentSelection, navKey)
 
       if newSelection
         args.state.selection = newSelection
@@ -728,7 +804,7 @@ module Main
 
         if (token.type == 'chip')
           chip = token
-          chipSprite = CHIP_SPRITES[chip.level]
+          chipSprite = CHIP_SPRITES_BACK[chip.level]
           args.outputs.sprites << {
             x: lastX,
             y: lastY,
@@ -859,6 +935,52 @@ module Main
         y: READOUT_LABEL.y - (index*24),
         text: line
       }
+    end
+
+    # Draw hidden chips in bag
+    chipX = CHIP_WIDTH/2 + BAG_BORDER.x + 5
+    chipY = BAG_BORDER.y + BAG_BORDER.h - 5 - CHIP_WIDTH/2
+    args.state.player.chips.each do | chip |
+      if (chip.type == 'chip')
+        chipSprite = CHIP_SPRITES_BACK[chip.level]
+        args.outputs.sprites << {
+          x: chipX,
+          y: chipY,
+          angle: chip.angle,
+          **chipSprite
+        }
+      end
+
+      if (chip.type == 'chip-stack')
+        # todo
+      end
+
+      chipX += CHIP_WIDTH*0.6
+    end
+
+    # Draw visible chips in bag
+    scoredChipX = CHIP_WIDTH/2 + BAG_BORDER.x + 5
+    scoredChipY = BAG_BORDER.y + (BAG_BORDER.h/2) - 5 - CHIP_WIDTH/2
+    args.state.player.scored_chips.each do | chip |
+      if (chip.type == 'chip')
+        chipSprite = CHIP_SPRITES_FRONT[chip.level]
+        args.outputs.sprites << {
+          x: scoredChipX,
+          y: scoredChipY,
+          angle: chip.angle,
+          **chipSprite
+        }
+        args.outputs.labels << {
+          x: scoredChipX,
+          y: scoredChipY,
+          text: chip.value,
+          anchor_x: 0.5,
+          anchor_y: 0.5,
+          size_enum: 5
+        }
+      end
+
+      scoredChipX += CHIP_WIDTH*0.6
     end
 
     if args.state.readout != args.state.lastReadout
