@@ -129,9 +129,9 @@ SECOND_BUTTON_LABEL = {
 
 READOUT_BORDER = {
   x: 500,
-  y: 50,
+  y: 30,
   w: 700,
-  h: 100
+  h: 120
 }
 READOUT_LABEL = {
   x: READOUT_BORDER.x + 10,
@@ -139,50 +139,63 @@ READOUT_LABEL = {
   size_enum: 3,
 }
 
+BOARD_BORDER = {
+  x: 40, y: 290,
+  w: 1190, h: 325,
+}
+
+OXYGEN_BORDER = {
+  x: 40, y: 615,
+  w: 1190, h: 100,
+}
+
+BAG_BORDER = {
+  x: 50, y: 50,
+  w: 400, h: 200,
+}
+
 # possible states are: "Start", "ReduceAir", "Turn", "Roll", "Search"
 UI_MAP = {
   Start: {
-    start: { up: :board, left: :bag },
-    board: { down: :start, up: :oxygen },
-    oxygen: { down: :board },
-    bag: { up: :board, right: :start }
+    start: { up: :board, left: :bag, border: FIRST_BUTTON_BORDER },
+    board: { down: :start, up: :oxygen, border: BOARD_BORDER },
+    oxygen: { down: :board, border: OXYGEN_BORDER },
+    bag: { up: :board, right: :start, border: BAG_BORDER }
   },
   ReduceAir: {
-    confirm: { up: :board, left: :bag },
-    board: { down: :confirm, up: :oxygen },
-    oxygen: { down: :board },
-    bag: { up: :board, right: :confirm }
+    confirm: { up: :board, left: :bag, border: FIRST_BUTTON_BORDER  },
+    board: { down: :confirm, up: :oxygen, border: BOARD_BORDER },
+    oxygen: { down: :board, border: OXYGEN_BORDER },
+    bag: { up: :board, right: :confirm, border: BAG_BORDER }
   },
   Turn: {
-    continue: { up: :board, left: :bag, right: :turn },
-    turn: { up: :board, left: :continue },
-    board: { down: :continue, up: :oxygen },
-    oxygen: { down: :board },
-    bag: { up: :board, right: :continue }
+    continue: { up: :board, left: :bag, right: :turn, border: FIRST_BUTTON_BORDER  },
+    turn: { up: :board, left: :continue, border: SECOND_BUTTON_BORDER },
+    board: { down: :continue, up: :oxygen, border: BOARD_BORDER },
+    oxygen: { down: :board, border: OXYGEN_BORDER },
+    bag: { up: :board, right: :continue, border: BAG_BORDER }
   },
   Roll: {
-    roll: { up: :board, left: :bag },
-    board: { down: :roll, up: :oxygen },
-    oxygen: { down: :board },
-    bag: { up: :board, right: :roll }
+    roll: { up: :board, left: :bag, border: FIRST_BUTTON_BORDER  },
+    board: { down: :roll, up: :oxygen, border: BOARD_BORDER },
+    oxygen: { down: :board, border: OXYGEN_BORDER },
+    bag: { up: :board, right: :roll, border: BAG_BORDER }
   },
   SearchChip: {
-    continue: { up: :board, left: :bag, right: :pickup },
-    pickup: { up: :board, left: :continue },
-    board: { down: :continue, up: :oxygen },
-    oxygen: { down: :board },
-    bag: { up: :board, right: :continue }
+    continue: { up: :board, left: :bag, right: :pickup, border: FIRST_BUTTON_BORDER  },
+    pickup: { up: :board, left: :continue, border: SECOND_BUTTON_BORDER },
+    board: { down: :continue, up: :oxygen, border: BOARD_BORDER },
+    oxygen: { down: :board, border: OXYGEN_BORDER },
+    bag: { up: :board, right: :continue, border: BAG_BORDER }
   },
   SearchBlank: {
-    continue: { up: :board, left: :bag, right: :drop },
-    drop: { up: :board, left: :continue },
-    board: { down: :continue, up: :oxygen },
-    oxygen: { down: :board },
-    bag: { up: :board, right: :continue }
+    continue: { up: :board, left: :bag, right: :drop, border: FIRST_BUTTON_BORDER  },
+    drop: { up: :board, left: :continue, border: SECOND_BUTTON_BORDER },
+    board: { down: :continue, up: :oxygen, border: BOARD_BORDER },
+    oxygen: { down: :board, border: OXYGEN_BORDER },
+    bag: { up: :board, right: :continue, border: BAG_BORDER }
   }
 }
-
-CURSOR_COLOR = { r: 84, g: 107, b: 207 }
 
 def getSelectionText args, repeatInstructions=false
   introText = "Welcome to Deep Sea Adventure! "
@@ -494,6 +507,51 @@ def onBagDropSelection args
   args.state.turnState = :BagSelect
 end
 
+def drawCursor args
+  # draw the  cursor
+  selectionBorder = UI_MAP[args.state.turnState][args.state.selection].border
+
+  cursorColor = { r: 84, g: 107, b: 207 }
+  cursorGap = 3
+  cursorWidth = 6
+
+  # top edge
+  args.outputs.solids << {
+    x: selectionBorder.x - (cursorWidth + cursorGap),
+    y: selectionBorder.y + selectionBorder.h + cursorGap,
+    w: selectionBorder.w + ((cursorWidth + cursorGap)*2),
+    h: cursorWidth,
+    **cursorColor
+  }
+
+  # bottom edge
+  args.outputs.solids << {
+    x: selectionBorder.x - (cursorWidth + cursorGap),
+    y: selectionBorder.y - (cursorWidth + cursorGap),
+    w: selectionBorder.w + ((cursorWidth + cursorGap)*2),
+    h: cursorWidth,
+    **cursorColor
+  }
+
+  # left edge
+  args.outputs.solids << {
+    x: selectionBorder.x - (cursorWidth + cursorGap),
+    y: selectionBorder.y - (cursorWidth + cursorGap),
+    w: cursorWidth,
+    h: selectionBorder.h + (cursorWidth + cursorGap)*2,
+    **cursorColor
+  }
+
+  # right edge
+  args.outputs.solids << {
+    x: selectionBorder.x + selectionBorder.w + cursorGap,
+    y: selectionBorder.y - (cursorWidth + cursorGap),
+    w: cursorWidth,
+    h: selectionBorder.h + (cursorWidth + cursorGap)*2,
+    **cursorColor
+  }
+end
+
 module Main
   def tick args
     if !args.state.gameStarted
@@ -507,6 +565,9 @@ module Main
   end
 
   def init args
+
+    FFI::Eclair.set_route(:off)
+
     # default air level
     args.state.airLevel ||= 25
     args.state.round ||= 1
@@ -589,6 +650,8 @@ module Main
   end
 
   def draw args
+    drawCursor(args)
+
     # draw the air levels
     circleWidth = 44
     circleHeight = 44
@@ -688,29 +751,7 @@ module Main
       end
     end
 
-    # oxygen selection
-    if (args.state.selection == :oxygen)
-      args.outputs.borders << {
-        x: 40, y: 615,
-        w: 1190, h: 100,
-        **CURSOR_COLOR
-      }
-    end
-
-    # board selection
-    if (args.state.selection == :board)
-      args.outputs.borders << {
-        x: 40, y: 290,
-        w: 1190, h: 325,
-        **CURSOR_COLOR
-      }
-    end
-
     # draw bag
-    bagBorder = {r: 0, g: 0, b: 0}
-    if (args.state.selection == :bag)
-      bagBorder = CURSOR_COLOR
-    end
     args.outputs.labels << {
       x: 50,
       y: 280,
@@ -718,140 +759,91 @@ module Main
       size_enum: 4
     }
     args.outputs.borders << {
-      x: 50,
-      y: 50,
-      w: 400,
-      h: 200,
-      **bagBorder
+      **BAG_BORDER,
     }
 
     # draw controls
     if (args.state.turnState == :Start)
-      rgb = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :start)
-        rgb = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
         text: "Start Game",
       }
       args.outputs.borders << {
         **FIRST_BUTTON_BORDER,
-        **rgb
       }
     end
 
     if (args.state.turnState == :Roll)
-      rollRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :roll)
-        rollRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
         text: "Roll Dice",
       }
       args.outputs.borders << {
         **FIRST_BUTTON_BORDER,
-        **rollRGB
       }
     end
 
     if (args.state.turnState == :SearchChip)
-      searchRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :continue)
-        searchRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
         text: "Continue",
       }
       args.outputs.borders << {
         **FIRST_BUTTON_BORDER,
-        **searchRGB
       }
 
-      pickupRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :pickup)
-        pickupRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **SECOND_BUTTON_LABEL,
         text: "Pick up",
       }
       args.outputs.borders << {
         **SECOND_BUTTON_BORDER,
-        **pickupRGB
       }
     end
 
     if (args.state.turnState == :SearchBlank)
-      searchRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :continue)
-        searchRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
         text: "Continue",
       }
       args.outputs.borders << {
         **FIRST_BUTTON_BORDER,
-        **searchRGB
       }
 
-      dropRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :drop)
-        dropRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **SECOND_BUTTON_LABEL,
         text: "Drop Piece",
       }
       args.outputs.borders << {
         **SECOND_BUTTON_BORDER,
-        **dropRGB
       }
     end
 
     if (args.state.turnState == :ReduceAir)
-      rgb = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :confirm)
-        rgb = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
         text: "Reduce Air",
       }
       args.outputs.borders << {
         **FIRST_BUTTON_BORDER,
-        **rgb
       }
     end
 
     if (args.state.turnState == :Turn)
-      continueRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :continue)
-        continueRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **FIRST_BUTTON_LABEL,
         text: "Continue Diving",
       }
       args.outputs.borders << {
         **FIRST_BUTTON_BORDER,
-        **continueRGB
       }
 
-      turnRGB = {r: 0, g: 0, b: 0}
-      if (args.state.selection == :turn)
-        turnRGB = CURSOR_COLOR
-      end
       args.outputs.labels << {
         **SECOND_BUTTON_LABEL,
         text: "Turn Around",
       }
       args.outputs.borders << {
         **SECOND_BUTTON_BORDER,
-        **turnRGB
       }
     end
 
