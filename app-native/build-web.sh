@@ -1,3 +1,5 @@
+# NOTE - this requires emcc (Emscripten gcc/clang-like replacement + linker) 5.0.4
+
 # run from inside mygame folder
 mkdir -p native/emscripten-wasm
 
@@ -6,6 +8,11 @@ emcc -Os -sSIDE_MODULE=1 -pthread \
   -isystem ../include \
   app-native/boot.c \
   -o native/emscripten-wasm/boot.wasm
+
+emcc -Os -sSIDE_MODULE=1 -pthread \
+  -isystem ../include \
+  app-native/canvas.c \
+  -o native/emscripten-wasm/canvas.wasm
 
 # ext.wasm - eclair extension
 emcc -Os -sSIDE_MODULE=1 -pthread -std=gnu99 -DMRB_INT64 \
