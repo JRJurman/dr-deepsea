@@ -2,7 +2,7 @@ if GTK.platform?(:web)
   DR.dlopen "boot"
   DR.dlopen "canvas"
 end
-DR.dlopen "ext"
+DR.dlopen "eclair"
 
 CHIP_WIDTH = 100
 
