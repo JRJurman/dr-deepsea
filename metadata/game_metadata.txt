@@ -15,7 +15,7 @@
 # === Remove the pound sign and leading space for the properties below before publishing your game. ===
 devid=jrjurman
 devtitle=Jesse Jurman
-gameid=deepsea
+gameid=deep-sea-adventure-eclair-test
 gametitle=Deep Sea Adventure
 version=0.1
 icon=metadata/icon.png
