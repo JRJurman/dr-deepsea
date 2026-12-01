@@ -234,7 +234,7 @@ UI_MAP = {
 def getSelectionText args, repeatInstructions=false
   introText = "Welcome to Deep Sea Adventure! "
   startText = "Start Game button selected. Press enter to start."
-  navText = " Press up to view the board, and press left to view your bag."
+  navText = " Press up to view the board, and press left to view your bag. Press v to swap between speech modes."
   if args.state.selection == :start
     if !args.state.hasHeardStartReadout || repeatInstructions
       args.state.hasHeardStartReadout = true
@@ -647,6 +647,15 @@ module Main
   end
 
   def init args
+
+    # set the route we should send speech to
+    args.state.eclair_route = :prefer_screen_reader
+    if GTK.platform?(:web)
+      # if we are on web, default to synthesizer only
+      args.state.eclair_route = :synthesizer_only
+    end
+    FFI::Eclair.set_route(args.state.eclair_route)
+
     # default air level
     args.state.airLevel ||= 25
     args.state.round ||= 1
@@ -672,6 +681,7 @@ module Main
   end
 
   def input args
+    # handle navigating between controls
     navKey = [:up, :down, :left, :right].find { |key| args.inputs.keyboard.key_up.send(key) }
     if navKey
       turnState = args.state.turnState
@@ -690,6 +700,7 @@ module Main
       end
     end
 
+    # handle selecting the current action
     selectKey = [:enter, :space].find { |key| args.inputs.keyboard.key_up.send(key) }
     turnState = args.state.turnState
     selection = args.state.selection
@@ -725,6 +736,25 @@ module Main
 
       puts "turnState #{args.state.turnState}"
       puts "selection #{args.state.selection}"
+    end
+
+    # handle switching eclair routes
+    if args.inputs.keyboard.key_up.v
+      if args.state.eclair_route == :prefer_screen_reader
+        args.state.eclair_route = :screen_reader_only
+      elsif args.state.eclair_route == :screen_reader_only
+        args.state.eclair_route = :synthesizer_only
+      elsif args.state.eclair_route == :synthesizer_only
+        if GTK.platform?(:web)
+          # if we are on web, swap between synth and screen reader only
+          args.state.eclair_route = :screen_reader_only
+        else
+          args.state.eclair_route = :prefer_screen_reader
+        end
+      end
+
+      FFI::Eclair.set_route(args.state.eclair_route)
+      args.state.readout = "Switching to #{args.state.eclair_route} for speech"
     end
   end
 
